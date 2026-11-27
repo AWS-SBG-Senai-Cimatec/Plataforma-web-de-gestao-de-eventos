@@ -17,37 +17,123 @@ const DEFAULT_ATTENDEES = [
     { id: 1008, name: "Helena Martins",   cpf: "890.123.456-77", email: "helena.martins@aws.com",    company: "AWS",            sector: "Eventos",      status: "Pendente" }
 ];
 
+// ---------- Datas (sempre ISO "AAAA-MM-DD" no horário local, sem problemas de fuso) ----------
+function toISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fromISO(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+function addDaysISO(iso, n) { const d = fromISO(iso); d.setDate(d.getDate() + n); return toISO(d); }
+function todayISO() { return toISO(new Date()); }
+function diffDays(aIso, bIso) { return Math.round((fromISO(aIso) - fromISO(bIso)) / 86400000); }
+
+// Eventos. Campos: date = início, endDate = término (opcional), format = Presencial | Online | Híbrido,
+// draft = true marca rascunho (não publicado). A situação (Agendado / Em andamento / Concluído)
+// é calculada pela data; só o "Rascunho" é manual.
+// Os 3 primeiros têm data fixa (usados nos certificados). Os demais são exemplos relativos a HOJE,
+// para sempre haver eventos em andamento e próximos; troque por datas fixas ou por sua API.
+const _hoje = todayISO();
+const _em = (n) => addDaysISO(_hoje, n);
+
 const EVENTS = [
     {
         id: 'tech-immersion',
         name: 'AWS re:Invent 2024 - Tech Immersion Day',
-        date: '2024-11-20',
-        hours: 8,
+        date: '2024-11-20', endDate: '2024-11-20', time: '08:00',
+        format: 'Híbrido', location: 'Las Vegas, NV & Online',
+        hours: 8, enrolled: 1240, checkins: 842, draft: false,
         topics: 'serviços e inovação na nuvem AWS, incluindo IA generativa, DevOps avançado e segurança de dados'
     },
     {
         id: 'genai-workshop',
         name: 'AWS re:Invent 2024 - Workshop de IA Generativa',
-        date: '2024-11-21',
-        hours: 6,
+        date: '2024-11-21', endDate: '2024-11-21', time: '09:00',
+        format: 'Presencial', location: 'Las Vegas, NV',
+        hours: 6, enrolled: 420, checkins: 388, draft: false,
         topics: 'Amazon Bedrock, agentes de IA, RAG e boas práticas para levar aplicações de IA generativa à produção'
     },
     {
         id: 'security-devops',
         name: 'AWS re:Invent 2024 - Security & DevOps Summit',
-        date: '2024-11-22',
-        hours: 4,
+        date: '2024-11-22', endDate: '2024-11-22', time: '10:00',
+        format: 'Online', location: 'Online (Virtual)',
+        hours: 4, enrolled: 960, checkins: 611, draft: false,
         topics: 'segurança em nuvem, infraestrutura como código e pipelines de CI/CD na AWS'
+    },
+    {
+        id: 'builders-iot',
+        name: 'AWS Builders Day - IoT',
+        date: _em(-1), endDate: _em(1), time: '08:30',
+        format: 'Híbrido', location: 'São Paulo, SP & Online',
+        hours: 12, enrolled: 540, checkins: 318, draft: false,
+        topics: 'AWS IoT Core, edge computing e integração de dispositivos com serviços em nuvem'
+    },
+    {
+        id: 'summit-sp',
+        name: 'AWS Summit São Paulo',
+        date: _em(5), endDate: _em(5), time: '09:00',
+        format: 'Presencial', location: 'Transamerica Expo, São Paulo, SP',
+        hours: 12, enrolled: 3150, checkins: 0, draft: false,
+        topics: 'novidades da AWS, casos de clientes brasileiros e trilhas técnicas de arquitetura, dados e IA'
+    },
+    {
+        id: 'finops-workshop',
+        name: 'Workshop FinOps na Nuvem',
+        date: _em(12), endDate: _em(12), time: '19:00',
+        format: 'Online', location: 'Online (Virtual)',
+        hours: 3, enrolled: 210, checkins: 0, draft: false,
+        topics: 'controle de custos, Savings Plans e cultura FinOps em ambientes AWS'
+    },
+    {
+        id: 'cloud-women',
+        name: 'AWS Cloud Women Meetup',
+        date: _em(12), endDate: _em(12), time: '14:00',
+        format: 'Presencial', location: 'Rio de Janeiro, RJ',
+        hours: 4, enrolled: 120, checkins: 0, draft: false,
+        topics: 'carreira em nuvem, mentoria e experiências da comunidade'
+    },
+    {
+        id: 'security-bootcamp',
+        name: 'Security Bootcamp AWS',
+        date: _em(19), endDate: _em(20), time: '09:00',
+        format: 'Online', location: 'Online (Virtual)',
+        hours: 16, enrolled: 380, checkins: 0, draft: false,
+        topics: 'IAM, GuardDuty, proteção de dados e resposta a incidentes na AWS'
+    },
+    {
+        id: 'devops-day',
+        name: 'AWS DevOps Day',
+        date: _em(33), endDate: _em(33), time: '09:00',
+        format: 'Presencial', location: 'Belo Horizonte, MG',
+        hours: 8, enrolled: 260, checkins: 0, draft: false,
+        topics: 'CI/CD, observabilidade e infraestrutura como código'
+    },
+    {
+        id: 'community-day',
+        name: 'AWS Community Day - Serverless Edition',
+        date: _em(50), endDate: _em(50), time: '10:00',
+        format: 'Online', location: 'Online (Virtual)',
+        hours: 6, enrolled: 0, checkins: 0, draft: true,
+        topics: 'Lambda, Step Functions, EventBridge e arquiteturas orientadas a eventos'
+    },
+    {
+        id: 'ia-meetup',
+        name: 'Meetup IA Generativa na AWS',
+        date: _em(-20), endDate: _em(-20), time: '18:30',
+        format: 'Presencial', location: 'Curitiba, PR',
+        hours: 3, enrolled: 150, checkins: 132, draft: false,
+        topics: 'Amazon Bedrock na prática e casos de uso corporativos'
     }
 ];
 
 // Cada aba define: título da página, item ativo no menu superior e botão ativo na barra lateral
 const TAB_META = {
     home:          { title: 'AWS Events Manager | Home',                 nav: 'home',          rail: null },
+    geral:         { title: 'AWS Events Manager | Meus Eventos',         nav: 'geral',         rail: 'geral', sub: 'Gestão e monitoramento de eventos AWS' },
     inscritos:     { title: 'AWS Events Manager | Gestão de Inscritos',  nav: 'inscritos',     rail: null },
     checkin:       { title: 'AWS Events Manager | Check-in Presencial',  nav: 'checkin',       rail: null },
     certificados:  { title: 'AWS Events Manager | Emissão de Certificados',   nav: 'relatorios',    rail: 'certificados' },
-    eventos:       { title: 'AWS Events Manager | Eventos',              nav: 'eventos',       rail: null,            placeholder: 'Eventos' },
+    eventos:       { title: 'AWS Events Manager | Eventos',              nav: 'eventos',       rail: 'eventos' },
+    calendario:    { title: 'AWS Events Manager | Calendário',           nav: 'calendario',    rail: 'calendario' },
     relatorios:    { title: 'AWS Events Manager | Relatórios',           nav: 'relatorios',    rail: 'relatorios' },
     configuracoes: { title: 'AWS Events Manager | Configurações',        nav: 'configuracoes', rail: null }
 };
@@ -227,11 +313,18 @@ function switchTab(tabId) {
     document.querySelectorAll('.top-link').forEach((b) => b.classList.toggle('active', b.dataset.nav === meta.nav));
     document.querySelectorAll('.rail-btn').forEach((b) => b.classList.toggle('active', b.dataset.rail === meta.rail));
     document.body.dataset.rail = meta.rail ? 'on' : 'off';
+    // Barra lateral: Visão geral / Eventos / Calendário (grupo "main"); Relatórios / Certificados mantêm o grupo "docs"
+    document.body.dataset.railGroup = ['geral', 'eventos', 'calendario'].includes(meta.rail) ? 'main' : 'docs';
+    $('page-sub').textContent = meta.sub || '';
+    $('page-sub').classList.toggle('hidden', !meta.sub);
 
     if (meta.placeholder) $('placeholder-name').textContent = meta.placeholder;
     if (tabId === 'inscritos') renderTable();
     if (tabId === 'configuracoes') openConfigTab();
     if (tabId === 'certificados') populateCertificatesDropdown();
+    if (tabId === 'geral') renderGeral();
+    if (tabId === 'eventos') renderEvents();
+    if (tabId === 'calendario') renderCalendar();
     if (tabId === 'home') startHero(); else stopHero();
     if (tabId === 'checkin') setTimeout(() => $('checkin-cpf').focus(), 0);
 
@@ -535,7 +628,7 @@ function getSelectedAttendee() {
 
 function initCertificateForm() {
     const select = $('cert-event-select');
-    select.innerHTML = EVENTS.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+    select.innerHTML = startedEvents().map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
     onEventChange();
 }
 
@@ -670,7 +763,7 @@ function saveFeedbacks() {
 }
 
 function initFeedback() {
-    $('fb-event').innerHTML = EVENTS.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+    $('fb-event').innerHTML = startedEvents().map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
     updateFeedbackCounter();
     renderFeedbackList();
 }
@@ -1117,7 +1210,7 @@ function resetSettings() {
 function clearAllData() {
     if (!confirm('Apagar inscritos, feedbacks e configurações deste navegador? Esta ação não pode ser desfeita.')) return;
     try {
-        [STORAGE_KEY, FEEDBACK_KEY, SETTINGS_KEY].forEach((k) => localStorage.removeItem(k));
+        [STORAGE_KEY, FEEDBACK_KEY, SETTINGS_KEY, CUSTOM_KEY].forEach((k) => localStorage.removeItem(k));
     } catch (e) { /* ignora */ }
     location.reload();
 }
@@ -1180,13 +1273,478 @@ function initSettings() {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyUI(currentUI()));
 }
 
+// =========================================================
+// ABA EVENTOS e ABA CALENDÁRIO
+// =========================================================
+const STATUS_META = {
+    'Em andamento': { key: 'andamento' },
+    'Agendado':     { key: 'agendado' },
+    'Rascunho':     { key: 'rascunho' },
+    'Concluído':    { key: 'concluido' }
+};
+const STATUS_ORDER = ['Em andamento', 'Agendado', 'Rascunho', 'Concluído'];
+const FORMAT_ORDER = ['Presencial', 'Online', 'Híbrido'];
+
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const uiLang = () => settings.ui.language;
+
+function eventEnd(e) { return e.endDate || e.date; }
+
+function eventStatus(e) {
+    if (e.draft) return 'Rascunho';
+    const t = todayISO();
+    if (t < e.date) return 'Agendado';
+    if (t <= eventEnd(e)) return 'Em andamento';
+    return 'Concluído';
+}
+
+// Certificados e feedback só fazem sentido para eventos que já começaram
+function startedEvents() {
+    const list = EVENTS.filter((e) => ['Em andamento', 'Concluído'].includes(eventStatus(e)));
+    return list.length ? list : EVENTS;
+}
+
+function dateRangeText(e) {
+    const end = eventEnd(e);
+    return end === e.date ? formatDateBR(e.date) : `${formatDateBR(e.date)} a ${formatDateBR(end)}`;
+}
+
+function relativeLabel(e) {
+    const t = todayISO();
+    const status = eventStatus(e);
+    if (status === 'Em andamento') return 'Acontecendo agora';
+    if (e.date > t) {
+        const n = diffDays(e.date, t);
+        return n === 1 ? 'Amanhã' : `Em ${n} dias`;
+    }
+    const n = diffDays(t, eventEnd(e));
+    return n === 1 ? 'Ontem' : `Há ${n} dias`;
+}
+
+// "Mais próximo": em andamento, depois os próximos (do mais perto ao mais longe), depois os já realizados (do mais recente)
+function nearKey(e) {
+    const t = todayISO();
+    if (e.date <= t && t <= eventEnd(e)) return [0, 0];
+    if (e.date > t) return [1, diffDays(e.date, t)];
+    return [2, diffDays(t, eventEnd(e))];
+}
+const EV_SORTERS = {
+    near: (a, b) => { const [ga, da] = nearKey(a), [gb, db] = nearKey(b); return ga - gb || da - db || a.name.localeCompare(b.name, 'pt-BR'); },
+    asc:  (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'pt-BR'),
+    desc: (a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'pt-BR'),
+    name: (a, b) => a.name.localeCompare(b.name, 'pt-BR')
+};
+
+// ---------- Lista de eventos ----------
+const evState = { format: 'all', status: 'all' };
+
+function setEvFilter(kind, value) {
+    evState[kind] = value;
+    renderEvents();
+    const chip = document.querySelector(`[data-chip="${kind}:${value}"]`);
+    if (chip) chip.focus(); // mantém o foco no filtro após redesenhar (teclado)
+}
+
+function clearEvFilters() {
+    evState.format = 'all';
+    evState.status = 'all';
+    $('ev-search').value = '';
+    renderEvents();
+}
+
+function chipHTML(kind, value, label, count) {
+    const active = evState[kind] === value;
+    return `<button type="button" class="chip-filter ${active ? 'is-active' : ''}" data-chip="${kind}:${esc(value)}"
+                aria-pressed="${active}" onclick="setEvFilter('${kind}','${value}')">${esc(label)} <b>${count}</b></button>`;
+}
+
+function eventRow(e) {
+    const status = eventStatus(e);
+    const key = STATUS_META[status].key;
+    const s = fromISO(e.date);
+    const nf = new Intl.NumberFormat(uiLang());
+    const mon = s.toLocaleDateString(uiLang(), { month: 'short' }).replace('.', '').toUpperCase();
+
+    let stats;
+    if (e.draft) stats = 'Rascunho • não publicado';
+    else if (status === 'Agendado') stats = `${nf.format(e.enrolled)} inscritos`;
+    else stats = `${nf.format(e.enrolled)} inscritos • ${nf.format(e.checkins)} check-ins`;
+
+    return `
+    <li class="ev-item st-${key} ${status === 'Concluído' ? 'is-past' : ''}">
+        <div class="ev-date" aria-hidden="true">
+            <span class="ev-day">${s.getDate()}</span>
+            <span class="ev-mon">${esc(mon)}</span>
+            <span class="ev-year">${s.getFullYear()}</span>
+        </div>
+        <div class="ev-main">
+            <h3 class="ev-title">${esc(e.name)}</h3>
+            <div class="ev-meta">
+                <span><i data-lucide="calendar"></i>${esc(dateRangeText(e))}</span>
+                <span><i data-lucide="clock"></i>${esc(e.time)} • ${e.hours}h</span>
+                <span><i data-lucide="map-pin"></i>${esc(e.location)}</span>
+            </div>
+            <div class="ev-meta">
+                <span><i data-lucide="users"></i>${esc(stats)}</span>
+                <span class="ev-rel">${esc(relativeLabel(e))}</span>
+            </div>
+        </div>
+        <div class="ev-side">
+            <div class="ev-badges">
+                <span class="badge badge-format">${esc(e.format)}</span>
+                <span class="badge badge-status">${esc(status)}</span>
+            </div>
+            <button type="button" class="btn-row" onclick="showInCalendar('${e.id}')">
+                <i data-lucide="calendar-days"></i> Ver no calendário
+            </button>
+        </div>
+    </li>`;
+}
+
+function renderEvents() {
+    const q = normalize($('ev-search').value.trim());
+    const sortKey = $('ev-sort').value;
+    const bySearch = EVENTS.filter((e) => normalize(`${e.name} ${e.location} ${e.format}`).includes(q));
+    const okFormat = (e) => evState.format === 'all' || e.format === evState.format;
+    const okStatus = (e) => evState.status === 'all' || eventStatus(e) === evState.status;
+
+    // Contagem de cada filtro considera a busca e o outro filtro ativo
+    const fBase = bySearch.filter(okStatus);
+    $('ev-format-chips').innerHTML =
+        chipHTML('format', 'all', 'Todos', fBase.length) +
+        FORMAT_ORDER.map((f) => chipHTML('format', f, f, fBase.filter((e) => e.format === f).length)).join('');
+
+    const sBase = bySearch.filter(okFormat);
+    $('ev-status-chips').innerHTML =
+        chipHTML('status', 'all', 'Todos', sBase.length) +
+        STATUS_ORDER.map((st) => chipHTML('status', st, st, sBase.filter((e) => eventStatus(e) === st).length)).join('');
+
+    const list = bySearch.filter((e) => okFormat(e) && okStatus(e)).sort(EV_SORTERS[sortKey] || EV_SORTERS.near);
+
+    $('ev-summary').textContent = `${list.length} de ${EVENTS.length} eventos` +
+        (sortKey === 'near' ? ' • ordem: em andamento, próximos e depois os já realizados' : '');
+
+    $('ev-list').innerHTML = list.length
+        ? list.map(eventRow).join('')
+        : `<li class="ev-empty"><i data-lucide="calendar-x"></i><p>Nenhum evento encontrado com esses filtros.</p>
+               <button type="button" class="btn-outline !w-auto mt-3" onclick="clearEvFilters()">Limpar filtros</button></li>`;
+    refreshIcons();
+}
+
+// ---------- Calendário ----------
+let calYear, calMonth, calSelected;
+
+function initCalendar() {
+    const t = new Date();
+    calYear = t.getFullYear();
+    calMonth = t.getMonth();
+    calSelected = todayISO();
+}
+
+// { 'AAAA-MM-DD': [eventos] } incluindo todos os dias de eventos com mais de um dia
+function eventsByDate() {
+    const map = {};
+    EVENTS.forEach((e) => {
+        const end = eventEnd(e);
+        let d = e.date, guard = 0;
+        while (d <= end && guard++ < 400) {
+            (map[d] = map[d] || []).push(e);
+            d = addDaysISO(d, 1);
+        }
+    });
+    Object.values(map).forEach((arr) => arr.sort((a, b) => a.time.localeCompare(b.time)));
+    return map;
+}
+
+function shiftMonth(delta) {
+    const d = new Date(calYear, calMonth + delta, 1);
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+    if (calSelected) {
+        const sel = fromISO(calSelected);
+        if (sel.getFullYear() !== calYear || sel.getMonth() !== calMonth) calSelected = null;
+    }
+    renderCalendar();
+}
+
+function goToToday() {
+    initCalendar();
+    renderCalendar();
+}
+
+function selectCalDay(iso) {
+    const d = fromISO(iso);
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+    calSelected = iso;
+    renderCalendar();
+    const cell = document.querySelector('.cal-cell.is-selected');
+    if (cell) cell.focus();
+}
+
+// Botão "Ver no calendário" da lista
+function showInCalendar(id) {
+    const e = EVENTS.find((x) => x.id === id);
+    if (!e) return;
+    const t = todayISO();
+    const day = e.date <= t && t <= eventEnd(e) ? t : e.date; // em andamento: abre em hoje
+    const d = fromISO(day);
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+    calSelected = day;
+    switchTab('calendario');
+}
+
+function statusBadge(status) {
+    return `<span class="badge badge-status st-${STATUS_META[status].key}">${esc(status)}</span>`;
+}
+
+function calEventCard(e) {
+    const status = eventStatus(e);
+    return `
+    <article class="cal-ev st-${STATUS_META[status].key}">
+        <h4>${esc(e.name)}</h4>
+        <div class="ev-meta">
+            <span><i data-lucide="clock"></i>${esc(e.time)} • ${e.hours}h</span>
+            <span><i data-lucide="map-pin"></i>${esc(e.location)}</span>
+        </div>
+        <div class="ev-badges mt-2">
+            <span class="badge badge-format">${esc(e.format)}</span>${statusBadge(status)}
+        </div>
+    </article>`;
+}
+
+function renderCalendar() {
+    if (calYear === undefined) initCalendar();
+    const lang = uiLang();
+    const map = eventsByDate();
+    const today = todayISO();
+
+    $('cal-title').textContent = cap(new Date(calYear, calMonth, 1).toLocaleDateString(lang, { month: 'long', year: 'numeric' }));
+
+    // Dias da semana (começa no domingo; 01/01/2023 foi um domingo)
+    $('cal-weekdays').innerHTML = Array.from({ length: 7 }, (_, i) =>
+        `<span>${esc(cap(new Date(2023, 0, 1 + i).toLocaleDateString(lang, { weekday: 'short' }).replace('.', '')))}</span>`
+    ).join('');
+
+    // Sempre 6 semanas (42 dias) para a altura não "pular" entre os meses
+    const offset = new Date(calYear, calMonth, 1).getDay();
+    let cells = '';
+    for (let i = 0; i < 42; i++) {
+        const d = new Date(calYear, calMonth, 1 - offset + i);
+        const iso = toISO(d);
+        const evs = map[iso] || [];
+        const out = d.getMonth() !== calMonth;
+        const label = d.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }) +
+            (evs.length ? `, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}` : ', sem eventos');
+        const pills = evs.slice(0, 2).map((e) =>
+            `<span class="cal-pill st-${STATUS_META[eventStatus(e)].key}" title="${esc(e.name)}">${esc(e.name)}</span>`).join('');
+        const more = evs.length > 2 ? `<span class="cal-more">+${evs.length - 2} mais</span>` : '';
+        const dots = evs.map((e) => `<i class="st-${STATUS_META[eventStatus(e)].key}"></i>`).join('');
+
+        cells += `
+        <button type="button" class="cal-cell ${out ? 'is-out' : ''} ${iso === today ? 'is-today' : ''} ${iso === calSelected ? 'is-selected' : ''} ${evs.length ? 'has-events' : ''}"
+                onclick="selectCalDay('${iso}')" aria-label="${esc(label)}" aria-pressed="${iso === calSelected}">
+            <span class="cal-num">${d.getDate()}</span>
+            ${evs.length ? `<span class="cal-pills">${pills}${more}</span><span class="cal-dots">${dots}</span>` : ''}
+        </button>`;
+    }
+    $('cal-grid').innerHTML = cells;
+
+    $('cal-legend').innerHTML = STATUS_ORDER.map((st) =>
+        `<span class="st-${STATUS_META[st].key}"><i></i>${esc(st)}</span>`).join('');
+
+    // Painel: eventos do dia selecionado
+    if (calSelected) {
+        const evs = map[calSelected] || [];
+        $('cal-day-title').textContent = cap(fromISO(calSelected).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }));
+        $('cal-day-list').innerHTML = evs.length
+            ? `<div class="space-y-3">${evs.map(calEventCard).join('')}</div>`
+            : `<p class="cal-empty">Nenhum evento neste dia.</p>`;
+    } else {
+        $('cal-day-title').textContent = 'Selecione um dia';
+        $('cal-day-list').innerHTML = `<p class="cal-empty">Clique em um dia do calendário para ver os eventos.</p>`;
+    }
+
+    // Painel: lista do mês exibido
+    const mStart = toISO(new Date(calYear, calMonth, 1));
+    const mEnd = toISO(new Date(calYear, calMonth + 1, 0));
+    const inMonth = EVENTS.filter((e) => e.date <= mEnd && eventEnd(e) >= mStart).sort(EV_SORTERS.asc);
+    $('cal-month-title').textContent = `Neste mês (${inMonth.length})`;
+    $('cal-month-list').innerHTML = inMonth.length
+        ? inMonth.map((e) => {
+            const first = e.date < mStart ? mStart : e.date;
+            return `<button type="button" class="cal-mini st-${STATUS_META[eventStatus(e)].key}" onclick="selectCalDay('${first}')">
+                        <i></i><span class="cal-mini-day">${fromISO(first).getDate()}</span><span class="cal-mini-name">${esc(e.name)}</span>
+                    </button>`;
+        }).join('')
+        : `<p class="cal-empty">Nenhum evento em ${esc(cap(new Date(calYear, calMonth, 1).toLocaleDateString(lang, { month: 'long' })))}.</p>`;
+
+    refreshIcons();
+}
+
+// =========================================================
+// ABA VISÃO GERAL (resumo: destaques, tabela recente e criação de evento)
+// =========================================================
+const CUSTOM_KEY = 'aws-events-custom-v1';
+
+function loadCustomEvents() {
+    try {
+        const raw = localStorage.getItem(CUSTOM_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(list)) return;
+        list.forEach((c) => {
+            if (!c || !c.id || !c.name || !/^\d{4}-\d{2}-\d{2}$/.test(c.date || '') || EVENTS.some((x) => x.id === c.id)) return;
+            EVENTS.push({
+                id: String(c.id), name: String(c.name), date: c.date,
+                endDate: /^\d{4}-\d{2}-\d{2}$/.test(c.endDate || '') ? c.endDate : c.date,
+                time: String(c.time || '09:00'),
+                format: FORMAT_ORDER.includes(c.format) ? c.format : 'Presencial',
+                location: String(c.location || 'A definir'),
+                hours: Number(c.hours) || 8, enrolled: Number(c.enrolled) || 0, checkins: Number(c.checkins) || 0,
+                draft: !!c.draft, topics: String(c.topics || 'os temas do evento'), custom: true
+            });
+        });
+    } catch (e) { /* ignora: segue só com os eventos de exemplo */ }
+}
+
+function saveCustomEvents() {
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(EVENTS.filter((e) => e.custom))); } catch (e) { /* ignora */ }
+}
+
+// Até 3 destaques: um em andamento, um agendado e um rascunho (se existirem); completa com os mais próximos
+function featuredEvents(list) {
+    const sorted = [...list].sort(EV_SORTERS.near);
+    const picks = [];
+    ['Em andamento', 'Agendado', 'Rascunho'].forEach((st) => {
+        const e = sorted.find((x) => eventStatus(x) === st);
+        if (e) picks.push(e);
+    });
+    sorted.forEach((e) => { if (picks.length < 3 && !picks.includes(e)) picks.push(e); });
+    return picks;
+}
+
+function geralCard(e) {
+    const status = eventStatus(e);
+    const key = STATUS_META[status].key;
+    const nf = new Intl.NumberFormat(uiLang());
+    const line = (icon, text, cls = '') => `<li class="${cls}"><i data-lucide="${icon}"></i><span>${esc(text)}</span></li>`;
+
+    let stats = line('users', `${nf.format(e.enrolled)} Inscritos`);
+    if (e.draft) stats += line('circle', 'Rascunho - Não publicado', 'is-draft');
+    else {
+        stats += status === 'Agendado'
+            ? line('check', 'Status: Inscrições Abertas', 'is-ok')
+            : line('check', `${nf.format(e.checkins)} Check-ins realizados`, 'is-ok');
+        stats += line('clock', `Carga Horária: ${e.hours}h`);
+    }
+
+    return `
+    <article class="geral-card st-${key}">
+        <span class="badge badge-status geral-badge">${esc(status)}</span>
+        <h3 class="geral-card-title">${esc(e.name)}</h3>
+        <ul class="geral-info">
+            ${line('calendar', `${formatDateBR(e.date)} - ${e.time}`)}
+            ${line('map-pin', e.location)}
+        </ul>
+        <ul class="geral-info geral-stats">${stats}</ul>
+        ${e.draft ? '' : `
+        <div class="geral-actions">
+            <button type="button" class="btn-aws px-4 py-2 text-sm" onclick="manageEvent('${e.id}')">Gerenciar Evento</button>
+            <button type="button" class="btn-outline !w-auto !py-2 !text-sm" onclick="switchTab('inscritos')">Ver Inscritos</button>
+        </div>`}
+    </article>`;
+}
+
+function renderGeral() {
+    const q = normalize($('geral-search').value.trim());
+    const list = EVENTS.filter((e) => normalize(`${e.name} ${e.location} ${e.format}`).includes(q));
+
+    const feat = featuredEvents(list);
+    $('geral-cards').innerHTML = feat.length
+        ? feat.map(geralCard).join('')
+        : `<div class="ev-empty" style="grid-column:1/-1"><i data-lucide="calendar-x"></i><p>Nenhum evento encontrado.</p></div>`;
+
+    const recent = list.filter((e) => ['Em andamento', 'Concluído'].includes(eventStatus(e)))
+        .sort(EV_SORTERS.desc).slice(0, 5);
+    const nf = new Intl.NumberFormat(uiLang());
+    $('geral-table-body').innerHTML = recent.length
+        ? recent.map((e) => `
+        <tr>
+            <td class="font-medium">${esc(e.name)}</td>
+            <td>${nf.format(e.enrolled)}</td>
+            <td>${nf.format(e.checkins)}</td>
+            <td>${esc(formatDateBR(eventEnd(e)))}</td>
+            <td class="whitespace-nowrap">
+                <button type="button" class="btn-row" onclick="switchTab('relatorios')">Ver Relatórios</button>
+                <button type="button" class="btn-row ml-2" onclick="switchTab('certificados')">Certificados Emitidos</button>
+            </td>
+        </tr>`).join('')
+        : `<tr><td colspan="5" class="text-center text-muted !py-8">Nenhum evento recente.</td></tr>`;
+    refreshIcons();
+}
+
+// "Gerenciar Evento": abre a lista de eventos já filtrada por esse evento
+function manageEvent(id) {
+    const e = EVENTS.find((x) => x.id === id);
+    if (!e) return;
+    evState.format = 'all';
+    evState.status = 'all';
+    $('ev-search').value = e.name;
+    switchTab('eventos');
+}
+
+// --- Criar novo evento ---
+function toggleNewEvent(force) {
+    const pop = $('new-popover');
+    if (!pop) return;
+    const open = typeof force === 'boolean' ? force : pop.classList.contains('hidden');
+    pop.classList.toggle('hidden', !open);
+    if (open) $('new-name').focus();
+}
+
+function handleCreateEvent(event) {
+    event.preventDefault();
+    const name = $('new-name').value.trim();
+    const date = $('new-date').value;
+    const end = $('new-end').value || date;
+    const hours = Number($('new-hours').value);
+    if (!name) { toast('Informe o nome do evento.', 'error'); $('new-name').focus(); return; }
+    if (!date) { toast('Informe a data de início.', 'error'); $('new-date').focus(); return; }
+    if (end < date) { toast('O término deve ser igual ou posterior ao início.', 'error'); $('new-end').focus(); return; }
+    if (!Number.isInteger(hours) || hours < 1 || hours > 99) { toast('A carga horária deve ser um número inteiro entre 1 e 99.', 'error'); $('new-hours').focus(); return; }
+
+    EVENTS.push({
+        id: `custom-${Date.now()}`, name, date, endDate: end,
+        time: $('new-time').value || '09:00',
+        format: $('new-format').value,
+        location: $('new-location').value.trim() || 'A definir',
+        hours, enrolled: 0, checkins: 0, draft: $('new-draft').checked,
+        topics: 'os temas do evento', custom: true
+    });
+    saveCustomEvents();
+    $('new-popover').reset();
+    toggleNewEvent(false);
+    $('geral-search').value = '';
+    renderGeral();
+    toast(`Evento "${name}" criado.`, 'ok');
+}
+
+document.addEventListener('click', (e) => {
+    const w = $('new-wrapper');
+    if (w && !w.contains(e.target)) toggleNewEvent(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleNewEvent(false); });
+
 // ---------- Inicialização ----------
 document.addEventListener('DOMContentLoaded', () => {
+    loadCustomEvents();
     initSettings();
     initCertificateForm();
     populateCertificatesDropdown();
     initHome();
     initFeedback();
+    initCalendar();
     switchTab('home');
     refreshIcons();
 
