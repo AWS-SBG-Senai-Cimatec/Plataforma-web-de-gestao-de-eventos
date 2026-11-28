@@ -63,7 +63,7 @@
             </div>-->
 
             <nav class="flex items-center gap-0 sm:gap-3 overflow-x-auto">
-                <button id="nav-home" data-nav="home" onclick="switchTab('home')" class="top-link">Home</button>
+                <button id="nav-home" data-nav="home" onclick="switchTab('home')" class="top-link"><b>SGE</b></button>
                 <button id="nav-eventos" data-nav="eventos" onclick="switchTab('eventos')"
                     class="top-link">Eventos</button>
                 <button id="nav-calendario" data-nav="calendario" onclick="switchTab('calendario')"
@@ -72,11 +72,20 @@
                     class="top-link">Check-in</button>
                 <button id="nav-inscritos" data-nav="inscritos" onclick="switchTab('inscritos')"
                     class="top-link">Inscritos</button>
-                <button id="nav-relatorios" data-nav="relatorios" onclick="switchTab('relatorios')"
-                    class="top-link">Relatórios</button>
-                <button id="nav-configuracoes" data-nav="configuracoes" onclick="switchTab('configuracoes')"
-                    class="top-link">Configurações</button>
             </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="nav-relatorios" data-nav="relatorios"
+                onclick="switchTab('relatorios')" class="hdr-icon-btn"
+                aria-label="Abrir relatórios" title="Relatórios">
+                <i data-lucide="notebook-pen"></i>
+            </button>
+
+            <button type="button" id="nav-configuracoes" data-nav="configuracoes"
+                onclick="openSettings('sistema')" class="hdr-icon-btn gear-btn"
+                aria-label="Abrir configurações" title="Configurações">
+                <i data-lucide="settings"></i>
+            </button>
 
             <button type="button" onclick="openSettings('perfil')"
                 class="flex items-center gap-3 pl-4 border-l border-slate-700 text-left shrink-0"
@@ -89,6 +98,7 @@
                 </div>
                 <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
             </button>
+            </div>
         </div>
     </header>
 
