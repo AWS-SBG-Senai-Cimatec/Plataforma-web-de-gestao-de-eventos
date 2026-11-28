@@ -310,7 +310,7 @@ function switchTab(tabId) {
     $('page-title').textContent = meta.title;
     document.title = `${meta.title} - ${settings.event.name}`;
 
-    document.querySelectorAll('.top-link').forEach((b) => b.classList.toggle('active', b.dataset.nav === meta.nav));
+    document.querySelectorAll('.top-link, .hdr-icon-btn').forEach((b) => b.classList.toggle('active', b.dataset.nav === meta.nav));
     document.querySelectorAll('.rail-btn').forEach((b) => b.classList.toggle('active', b.dataset.rail === meta.rail));
     document.body.dataset.rail = meta.rail ? 'on' : 'off';
     // Barra lateral: Visão geral / Eventos / Calendário (grupo "main"); Relatórios / Certificados mantêm o grupo "docs"
