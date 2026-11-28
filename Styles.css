@@ -67,6 +67,46 @@ h1, h2, h3, .font-display, .top-link, .rail-btn, .btn-aws, .btn-grey, .btn-add, 
     background: var(--aws-orange-soft);
 }
 
+/* ---------- SGE em círculo (canto esquerdo do cabeçalho) ---------- */
+.top-link.sge-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px; height: 46px;
+    padding: 0;
+    border: 2px solid currentColor;
+    border-radius: 9999px;
+    font-size: .82rem;
+    line-height: 1;
+    letter-spacing: .02em;
+    transition: color .15s, background-color .15s, border-color .15s;
+}
+.top-link.sge-btn:hover { background: rgba(148, 163, 184, .18); }
+.top-link.sge-btn.active { background: rgba(255, 153, 0, .14); }
+.top-link.sge-btn.active::after { display: none; }
+.top-link.sge-btn:focus-visible { outline: 2px solid var(--aws-orange-soft); outline-offset: 2px; }
+html[data-theme="light"] .top-link.sge-btn:hover { background: rgba(15, 23, 42, .08); }
+
+/* ---------- Ícones do cabeçalho: relatórios e configurações (canto superior direito) ---------- */
+.hdr-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px; height: 40px;
+    border-radius: 9999px;
+    color: #cbd5e1;
+    flex-shrink: 0;
+    transition: color .15s, background-color .15s;
+}
+.hdr-icon-btn svg { width: 22px; height: 22px; stroke-width: 1.7; transition: transform .35s ease; }
+.hdr-icon-btn:hover { color: #fff; background: rgba(148, 163, 184, .18); }
+.hdr-icon-btn.gear-btn:hover svg { transform: rotate(60deg); }
+.hdr-icon-btn:focus-visible { outline: 2px solid var(--aws-orange-soft); outline-offset: 2px; }
+.hdr-icon-btn.active { color: var(--aws-orange-soft); background: rgba(255, 153, 0, .14); }
+html[data-theme="light"] .hdr-icon-btn { color: #334155; }
+html[data-theme="light"] .hdr-icon-btn:hover { color: #000; background: rgba(15, 23, 42, .08); }
+html[data-theme="light"] .hdr-icon-btn.active { color: var(--aws-orange-soft); }
+
 /* ---------- Vidro (cartões) ---------- */
 .glass {
     background: rgba(15, 23, 42, .74);
