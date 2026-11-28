@@ -52,7 +52,7 @@
     -->
     <!-- ======================= CABEÇALHO ======================= -->
     <header class="app-header sticky top-0 z-50">
-        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
 
             <!-- <div class="flex items-center gap-3 shrink-0">
                 <svg class="h-9 w-[68px] text-white"><use href="#aws-logo"/></svg>
@@ -62,19 +62,26 @@
                 </div>
             </div>-->
 
-            <nav class="flex items-center gap-0 sm:gap-3 overflow-x-auto">
-                <button id="nav-home" data-nav="home" onclick="switchTab('home')" class="top-link"><b>SGE</b></button>
+            <div class="flex items-center justify-self-start shrink-0">
+                <button id="nav-home" data-nav="home" onclick="switchTab('home')" class="top-link sge-btn" aria-label="Início (SGE)"><b>SGE</b></button>
+            </div>
+
+            <nav class="flex items-center justify-center gap-0 sm:gap-3 overflow-x-auto min-w-0">
                 <button id="nav-eventos" data-nav="eventos" onclick="switchTab('eventos')"
                     class="top-link">Eventos</button>
-                <button id="nav-calendario" data-nav="calendario" onclick="switchTab('calendario')"
-                    class="top-link">Calendário</button>
                 <button id="nav-checkin" data-nav="checkin" onclick="switchTab('checkin')"
                     class="top-link">Check-in</button>
                 <button id="nav-inscritos" data-nav="inscritos" onclick="switchTab('inscritos')"
                     class="top-link">Inscritos</button>
             </nav>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-2 shrink-0 justify-self-end">
+            <button type="button" id="nav-calendario" data-nav="calendario"
+                onclick="switchTab('calendario')" class="hdr-icon-btn"
+                aria-label="Abrir calendário" title="Calendário">
+                <i data-lucide="calendar-days"></i>
+            </button>
+
             <button type="button" id="nav-relatorios" data-nav="relatorios"
                 onclick="switchTab('relatorios')" class="hdr-icon-btn"
                 aria-label="Abrir relatórios" title="Relatórios">
