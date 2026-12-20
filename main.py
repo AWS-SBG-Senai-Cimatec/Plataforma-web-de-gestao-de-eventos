@@ -99,6 +99,48 @@ def criar_evento(evento: EventoCreate):
         raise HTTPException(status_code=400, detail="Não foi possível criar o evento.")
     return res.data[0]
 
+class EventoUpdate(BaseModel):
+    nome: Optional[str] = None
+    descricao: Optional[str] = None
+    data_inicio: Optional[str] = None
+    data_fim: Optional[str] = None
+    local: Optional[str] = None
+    carga_horaria: Optional[int] = None
+    capacidade_maxima: Optional[int] = None
+    status: Optional[str] = None
+
+
+@app.put("/api/eventos/{id_evento}")
+def atualizar_evento(id_evento: str, evento: EventoUpdate):
+    """Atualiza um evento existente na tabela evt_evento."""
+    dados = {k: v for k, v in evento.model_dump().items() if v is not None}
+    if not dados:
+        raise HTTPException(status_code=400, detail="Nenhum campo enviado para atualizar.")
+
+    res = (
+        supabase.table("evt_evento")
+        .update(dados)
+        .eq("id_evento", id_evento)
+        .execute()
+    )
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Evento não encontrado.")
+    return res.data[0]
+
+
+@app.delete("/api/eventos/{id_evento}")
+def deletar_evento(id_evento: str):
+    """Remove um evento da tabela evt_evento."""
+    res = (
+        supabase.table("evt_evento")
+        .delete()
+        .eq("id_evento", id_evento)
+        .execute()
+    )
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Evento não encontrado.")
+    return {"ok": True, "id_evento": id_evento}
+
 
 # ---------- Rota de Inscrições (usando sua função SQL) ----------
 @app.post("/api/inscricoes")

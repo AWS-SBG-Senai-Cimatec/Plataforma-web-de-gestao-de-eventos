@@ -1652,6 +1652,12 @@ function geralCard(e) {
         <div class="geral-actions">
             <button type="button" class="btn-aws px-4 py-2 text-sm" onclick="manageEvent('${e.id}')">Gerenciar Evento</button>
             <button type="button" class="btn-outline !w-auto !py-2 !text-sm" onclick="switchTab('inscritos')">Ver Inscritos</button>
+            <button type="button" class="btn-row ml-auto" onclick="editEventPrompt('${e.id}')" title="Editar evento">
+                <i data-lucide="pencil"></i> Editar
+            </button>
+            <button type="button" class="btn-danger" onclick="deleteEvent('${e.id}')" title="Excluir evento">
+                <i data-lucide="trash-2"></i> Excluir
+            </button>
         </div>`}
     </article>`;
 }
@@ -1766,7 +1772,237 @@ async function handleCreateEvent(event) {
     }
 
 }
+// Cria e exibe um modal no padrão visual do sistema (Esc ou clique fora fecha)
+function openSystemModal({ title, bodyHTML, onMount }) {
+    closeSystemModal();
 
+    const backdrop = document.createElement('div');
+    backdrop.id = 'sys-modal-backdrop';
+    backdrop.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm';
+    backdrop.innerHTML = `
+        <div role="dialog" aria-modal="true"
+             class="w-full max-w-md rounded-xl border border-slate-700/80 bg-[#0f172a] p-6 shadow-2xl text-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-slate-50">${esc(title)}</h3>
+                <button type="button" id="sys-modal-close" class="text-slate-400 hover:text-slate-100" aria-label="Fechar">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="sys-modal-body">${bodyHTML}</div>
+        </div>
+    `;
+
+    document.body.appendChild(backdrop);
+    refreshIcons();
+
+    backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeSystemModal();
+    });
+    backdrop.querySelector('#sys-modal-close').addEventListener('click', closeSystemModal);
+
+    if (onMount) onMount(backdrop);
+}
+
+function closeSystemModal() {
+    const existing = $('sys-modal-backdrop');
+    if (existing) existing.remove();
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('sys-modal-backdrop')) closeSystemModal();
+});
+
+// Cria e exibe um modal no padrão visual do sistema (Esc ou clique fora fecha)
+function openSystemModal({ title, bodyHTML, onMount }) {
+    closeSystemModal();
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'sys-modal-backdrop';
+    backdrop.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm';
+    backdrop.innerHTML = `
+        <div role="dialog" aria-modal="true"
+             class="w-full max-w-md rounded-xl border border-slate-700/80 bg-[#0f172a] p-6 shadow-2xl text-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-slate-50">${esc(title)}</h3>
+                <button type="button" id="sys-modal-close" class="text-slate-400 hover:text-slate-100" aria-label="Fechar">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="sys-modal-body">${bodyHTML}</div>
+        </div>
+    `;
+
+    document.body.appendChild(backdrop);
+    refreshIcons();
+
+    backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) closeSystemModal();
+    });
+    backdrop.querySelector('#sys-modal-close').addEventListener('click', closeSystemModal);
+
+    if (onMount) onMount(backdrop);
+}
+
+function closeSystemModal() {
+    const existing = $('sys-modal-backdrop');
+    if (existing) existing.remove();
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('sys-modal-backdrop')) closeSystemModal();
+});
+
+function editEventPrompt(id) {
+    const ev = EVENTS.find((x) => x.id === id);
+    if (!ev) return;
+
+    openSystemModal({
+        title: 'Editar evento',
+        bodyHTML: `
+            <form id="edit-event-form" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1" for="mod-ev-name">Nome do evento</label>
+                    <input id="mod-ev-name" type="text" class="field w-full" value="${esc(ev.name)}" required>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="mod-ev-date">Data de início</label>
+                        <input id="mod-ev-date" type="date" class="field w-full" value="${esc(ev.date)}" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="mod-ev-end">Término</label>
+                        <input id="mod-ev-end" type="date" class="field w-full" value="${esc(ev.endDate || ev.date)}" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="mod-ev-time">Horário</label>
+                        <input id="mod-ev-time" type="time" class="field w-full" value="${esc(ev.time || '09:00')}">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="mod-ev-hours">Carga horária (h)</label>
+                        <input id="mod-ev-hours" type="number" min="1" max="99" class="field w-full" value="${ev.hours}" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1" for="mod-ev-location">Local</label>
+                    <input id="mod-ev-location" type="text" class="field w-full" value="${esc(ev.location)}">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300 pt-1">
+                    <input id="mod-ev-draft" type="checkbox" ${ev.draft ? 'checked' : ''}>
+                    Salvar como rascunho (não publicado)
+                </label>
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                    <button type="button" id="mod-ev-cancel" class="btn-outline !w-auto !py-2 !px-4 text-sm">Cancelar</button>
+                    <button type="submit" id="mod-ev-save" class="btn-aws !py-2 !px-4 text-sm">Salvar alterações</button>
+                </div>
+            </form>
+        `,
+        onMount: (backdrop) => {
+            const nameInput = backdrop.querySelector('#mod-ev-name');
+            nameInput.focus();
+            nameInput.select();
+
+            backdrop.querySelector('#mod-ev-cancel').addEventListener('click', closeSystemModal);
+
+            backdrop.querySelector('#edit-event-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const nome = backdrop.querySelector('#mod-ev-name').value.trim();
+                const date = backdrop.querySelector('#mod-ev-date').value;
+                const end = backdrop.querySelector('#mod-ev-end').value || date;
+                const time = backdrop.querySelector('#mod-ev-time').value || '09:00';
+                const carga_horaria = Number(backdrop.querySelector('#mod-ev-hours').value);
+                const local = backdrop.querySelector('#mod-ev-location').value.trim() || 'A definir';
+                const status = backdrop.querySelector('#mod-ev-draft').checked ? 'rascunho' : 'publicado';
+
+                if (!nome) { toast('Informe o nome do evento.', 'error'); return; }
+                if (end < date) { toast('O término deve ser igual ou posterior ao início.', 'error'); return; }
+                if (!Number.isInteger(carga_horaria) || carga_horaria < 1 || carga_horaria > 99) {
+                    toast('A carga horária deve ser um número inteiro entre 1 e 99.', 'error');
+                    return;
+                }
+
+                const dataInicio = `${date}T${time}:00`;
+                let dataFim;
+                if (end === date) {
+                    const obj = new Date(dataInicio);
+                    obj.setHours(obj.getHours() + carga_horaria);
+                    const pad = (n) => String(n).padStart(2, '0');
+                    dataFim = `${obj.getFullYear()}-${pad(obj.getMonth() + 1)}-${pad(obj.getDate())}T${pad(obj.getHours())}:${pad(obj.getMinutes())}:00`;
+                } else {
+                    dataFim = `${end}T23:59:00`;
+                }
+
+                const saveBtn = backdrop.querySelector('#mod-ev-save');
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Salvando...';
+
+                try {
+                    const res = await fetch(`/api/eventos/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nome, local, carga_horaria, data_inicio: dataInicio, data_fim: dataFim, status })
+                    });
+                    if (!res.ok) throw new Error('Falha ao atualizar');
+                    await loadEventsFromAPI();
+                    closeSystemModal();
+                    toast('Evento atualizado no Supabase.', 'ok');
+                } catch (err) {
+                    toast('Erro ao atualizar evento.', 'error');
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Salvar alterações';
+                }
+            });
+        }
+    });
+}
+
+function deleteEvent(id) {
+    const ev = EVENTS.find((x) => x.id === id);
+    if (!ev) return;
+
+    openSystemModal({
+        title: 'Excluir evento',
+        bodyHTML: `
+            <p class="text-sm text-slate-300 leading-relaxed mb-5">
+                Tem certeza que deseja excluir <strong class="text-slate-50">${esc(ev.name)}</strong>?
+                Esta ação não pode ser desfeita.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <button type="button" id="mod-del-cancel" class="btn-outline !w-auto !py-2 !px-4 text-sm">Cancelar</button>
+                <button type="button" id="mod-del-confirm" class="btn-danger !py-2 !px-4 text-sm">Excluir evento</button>
+            </div>
+        `,
+        onMount: (backdrop) => {
+            backdrop.querySelector('#mod-del-cancel').addEventListener('click', closeSystemModal);
+
+            backdrop.querySelector('#mod-del-confirm').addEventListener('click', async () => {
+                const delBtn = backdrop.querySelector('#mod-del-confirm');
+                delBtn.disabled = true;
+                delBtn.textContent = 'Excluindo...';
+
+                try {
+                    const res = await fetch(`/api/eventos/${id}`, { method: 'DELETE' });
+                    if (!res.ok) throw new Error('Falha ao excluir');
+
+                    const idx = EVENTS.findIndex((x) => x.id === id);
+                    if (idx !== -1) EVENTS.splice(idx, 1);
+
+                    await loadEventsFromAPI();
+                    renderGeral();
+                    renderEvents();
+                    renderCalendar();
+                    closeSystemModal();
+                    toast(`Evento "${ev.name}" excluído.`, 'ok');
+                } catch (err) {
+                    toast('Erro ao excluir evento.', 'error');
+                    delBtn.disabled = false;
+                    delBtn.textContent = 'Excluir evento';
+                }
+            });
+        }
+    });
+}
 document.addEventListener('click', (e) => {
     const w = $('new-wrapper');
     if (w && !w.contains(e.target)) toggleNewEvent(false);
