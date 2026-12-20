@@ -1703,7 +1703,7 @@ function toggleNewEvent(force) {
     if (open) $('new-name').focus();
 }
 
-function handleCreateEvent(event) {
+async function handleCreateEvent(event) {
     event.preventDefault();
     const name = $('new-name').value.trim();
     const date = $('new-date').value;
@@ -1714,20 +1714,57 @@ function handleCreateEvent(event) {
     if (end < date) { toast('O término deve ser igual ou posterior ao início.', 'error'); $('new-end').focus(); return; }
     if (!Number.isInteger(hours) || hours < 1 || hours > 99) { toast('A carga horária deve ser um número inteiro entre 1 e 99.', 'error'); $('new-hours').focus(); return; }
 
-    EVENTS.push({
-        id: `custom-${Date.now()}`, name, date, endDate: end,
-        time: $('new-time').value || '09:00',
-        format: $('new-format').value,
-        location: $('new-location').value.trim() || 'A definir',
-        hours, enrolled: 0, checkins: 0, draft: $('new-draft').checked,
-        topics: 'os temas do evento', custom: true
-    });
-    saveCustomEvents();
-    $('new-popover').reset();
-    toggleNewEvent(false);
-    $('geral-search').value = '';
-    renderGeral();
-    toast(`Evento "${name}" criado.`, 'ok');
+        const time = $('new-time').value || '09:00';
+    const dataInicio = `${date}T${time}:00`;
+    let dataFim;
+    if (end === date) {
+        const inicioObj = new Date(dataInicio);
+        inicioObj.setHours(inicioObj.getHours() + hours);
+        const pad = (n) => String(n).padStart(2, '0');
+        dataFim = `${inicioObj.getFullYear()}-${pad(inicioObj.getMonth() + 1)}-${pad(inicioObj.getDate())}T${pad(inicioObj.getHours())}:${pad(inicioObj.getMinutes())}:00`;
+    } else {
+        dataFim = `${end}T23:59:00`;
+    }
+
+    const payload = {
+        nome: name,
+        descricao: 'os temas do evento',
+        data_inicio: dataInicio,
+        data_fim: dataFim,
+        local: $('new-location').value.trim() || 'A definir',
+        carga_horaria: hours,
+        capacidade_maxima: 100,
+        status: $('new-draft').checked ? 'rascunho' : 'publicado'
+    };
+
+    const submitBtn = event.submitter || $('new-popover').querySelector('button[type="submit"]');
+    const originalText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Salvando...';
+    }
+
+    try {
+        const res = await fetch('/api/eventos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Falha ao salvar no servidor');
+        await loadEventsFromAPI();
+        $('new-popover').reset();
+        toggleNewEvent(false);
+        $('geral-search').value = '';
+        toast(`Evento "${name}" salvo no Supabase.`, 'ok');
+    } catch (e) {
+        toast('Erro ao criar evento no servidor.', 'error');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+        }
+    }
+
 }
 
 document.addEventListener('click', (e) => {
@@ -1735,6 +1772,47 @@ document.addEventListener('click', (e) => {
     if (w && !w.contains(e.target)) toggleNewEvent(false);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleNewEvent(false); });
+
+// Converte o formato do Supabase (evt_evento) para o formato que as telas já usam
+function mapEventoFromAPI(row) {
+    const ini = String(row.data_inicio || '');
+    const fim = String(row.data_fim || ini);
+    return {
+        id: String(row.id_evento),
+        name: row.nome,
+        date: ini.slice(0, 10),
+        endDate: fim.slice(0, 10),
+        time: ini.includes('T') ? ini.slice(11, 16) : '09:00',
+        format: row.formato || 'Presencial',
+        location: row.local || 'A definir',
+        hours: Number(row.carga_horaria) || 8,
+        enrolled: Number(row.inscritos) || 0,
+        checkins: Number(row.checkins) || 0,
+        draft: row.status === 'rascunho',
+        topics: row.descricao || 'os temas do evento'
+    };
+}
+
+// Busca os eventos reais no FastAPI e atualiza todas as abas
+async function loadEventsFromAPI() {
+    try {
+        const res = await fetch('/api/eventos');
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) return;
+
+        EVENTS.length = 0;
+        rows.forEach((r) => EVENTS.push(mapEventoFromAPI(r)));
+
+        initCertificateForm();
+        initFeedback();
+        renderGeral();
+        renderEvents();
+        renderCalendar();
+    } catch (e) {
+        console.warn('API indisponível, mantendo dados locais:', e);
+    }
+}
 
 // ---------- Inicialização ----------
 document.addEventListener('DOMContentLoaded', () => {
@@ -1747,6 +1825,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initCalendar();
     switchTab('home');
     refreshIcons();
+    switchTab('home');
+    refreshIcons();
+    loadEventsFromAPI();
+
 
     const hero = document.querySelector('.hero');
     hero.addEventListener('mouseenter', stopHero);
