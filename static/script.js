@@ -1451,12 +1451,19 @@ function saveSettings(event) {
   applyAll();
   loadForm();
 
-  // Atualiza as telas que dependem das opções
   $("page-title").textContent = TAB_META.configuracoes.title;
   document.title = `${TAB_META.configuracoes.title} - ${settings.event.name}`;
   renderTable();
   updateCertificatePreview();
-  toast("Configurações salvas com sucesso.", "ok", true);
+
+  // Salva no banco sem transformar saveSettings em async
+  saveProfileToAPI(settings.profile).then((synced) => {
+    if (synced) {
+      toast("Configurações salvas no servidor com sucesso.", "ok", true);
+    } else {
+      toast("Salvo localmente, mas não foi possível sincronizar o perfil com o banco.", "error", true);
+    }
+  });
 }
 
 function discardSettings(silent = false) {
@@ -2583,6 +2590,42 @@ async function loadAttendeesFromAPI() {
   }
 }
 
+async function loadProfileFromAPI() {
+  try {
+    const res = await fetch("/api/usuarios");
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) return;
+
+    const u = rows[0];
+    settings.profile.name = u.nome || "";
+    settings.profile.email = u.email || "";
+    settings.profile.role = u.perfil || "Administrador";
+    draft = clone(settings);
+    persistSettings();
+    applyProfile(settings.profile);
+  } catch (e) {
+    console.warn("Erro ao carregar perfil da API:", e);
+  }
+}
+
+async function saveProfileToAPI(profile) {
+  if (!profile.name || !profile.email) return;
+  try {
+    await fetch("/api/usuarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nome: profile.name,
+        email: profile.email,
+        perfil: profile.role || "Administrador",
+      }),
+    });
+  } catch (e) {
+    console.warn("Erro ao sincronizar perfil com a API:", e);
+  }
+}
+
 // ---------- Inicialização ----------
 document.addEventListener("DOMContentLoaded", () => {
   // Remove caches antigos de dados locais para evitar "dados fantasmas"
@@ -2599,6 +2642,7 @@ document.addEventListener("DOMContentLoaded", () => {
   switchTab("home");
   refreshIcons();
   loadEventsFromAPI();
+  loadProfileFromAPI();
   loadAttendeesFromAPI();
 
   const hero = document.querySelector(".hero");

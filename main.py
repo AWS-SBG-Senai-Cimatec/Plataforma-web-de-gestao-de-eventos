@@ -143,22 +143,193 @@ def deletar_evento(id_evento: str):
 
 
 # ---------- Rota de Inscrições (usando sua função SQL) ----------
-@app.post("/api/inscricoes")
+class CheckinCreate(BaseModel):
+    email: str
+    id_evento: Optional[str] = None  # opcional: filtra por evento se informado
+
+
+# ---------- Rotas de Inscrições (Supabase) ----------
+@app.get("/api/inscricoes")
+def listar_inscricoes(id_evento: Optional[str] = None):
+    """Lista inscrições com dados do participante, evento e presença (check-in)."""
+    query = supabase.table("evt_inscricao").select(
+        "id_inscricao, id_evento, data_inscricao, status_validacao, "
+        "evt_participante(id_participante, nome, email, instituicao), "
+        "evt_evento(nome), "
+        "evt_presenca(id_presenca, data_hora_checkin, metodo)"
+    )
+    if id_evento:
+        query = query.eq("id_evento", id_evento)
+
+    res = query.order("data_inscricao", desc=True).execute()
+    return res.data or []
+
+
+@app.post("/api/inscricoes", status_code=201)
 def inscrever_participante(inscricao: InscricaoCreate):
     """Chama a função SQL public.inscrever_participante no Supabase."""
-    # IMPORTANTE: os nomes das chaves abaixo devem bater com os nomes dos
-    # parâmetros definidos na sua função SQL inscrever_participante no Supabase.
     res = supabase.rpc(
         "inscrever_participante",
         {
             "p_id_evento": inscricao.id_evento,
-            "p_nome": inscricao.nome,
-            "p_email": inscricao.email,
-            "p_instituicao": inscricao.instituicao,
+            "p_nome": inscricao.nome.strip(),
+            "p_email": inscricao.email.strip(),
+            "p_instituicao": (inscricao.instituicao or "SENAI CIMATEC").strip(),
         },
     ).execute()
-    return res.data
 
+    resultado = res.data or {}
+    if not resultado.get("sucesso"):
+        raise HTTPException(
+            status_code=400,
+            detail=resultado.get("mensagem", "Não foi possível realizar a inscrição."),
+        )
+    return resultado
+
+
+@app.delete("/api/inscricoes/{id_inscricao}")
+def deletar_inscricao(id_inscricao: str):
+    """Remove uma inscrição (e eventual presença vinculada, se houver cascade)."""
+    supabase.table("evt_presenca").delete().eq("id_inscricao", id_inscricao).execute()
+    res = (
+        supabase.table("evt_inscricao")
+        .delete()
+        .eq("id_inscricao", id_inscricao)
+        .execute()
+    )
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Inscrição não encontrada.")
+    return {"ok": True, "id_inscricao": id_inscricao}
+
+
+# ---------- Rota de Check-in (evt_presenca) ----------
+@app.post("/api/checkin")
+def registrar_checkin(dados: CheckinCreate):
+    """Registra presença na tabela evt_presenca a partir do e-mail do inscrito."""
+    email_limpo = dados.email.strip().lower()
+
+    # 1. Busca o participante pelo e-mail
+    p_res = (
+        supabase.table("evt_participante")
+        .select("id_participante, nome, email")
+        .eq("email", email_limpo)
+        .limit(1)
+        .execute()
+    )
+    if not p_res.data:
+        raise HTTPException(
+            status_code=404,
+            detail="E-mail não encontrado na lista de inscritos.",
+        )
+
+    participante = p_res.data[0]
+
+    # 2. Busca a inscrição do participante (filtrando por evento, se enviado)
+    i_query = (
+        supabase.table("evt_inscricao")
+        .select("id_inscricao, id_evento, evt_evento(nome)")
+        .eq("id_participante", participante["id_participante"])
+    )
+    if dados.id_evento:
+        i_query = i_query.eq("id_evento", dados.id_evento)
+
+    i_res = i_query.order("data_inscricao", desc=True).limit(1).execute()
+    if not i_res.data:
+        raise HTTPException(
+            status_code=404,
+            detail=f"{participante['nome']} não possui inscrição para este evento.",
+        )
+
+    inscricao = i_res.data[0]
+    id_inscricao = inscricao["id_inscricao"]
+
+    # 3. Verifica se já fez check-in
+    ja_presente = (
+        supabase.table("evt_presenca")
+        .select("id_presenca, data_hora_checkin")
+        .eq("id_inscricao", id_inscricao)
+        .limit(1)
+        .execute()
+    )
+    if ja_presente.data:
+        return {
+            "status": "ja_confirmado",
+            "mensagem": f"A presença de {participante['nome']} já estava confirmada.",
+            "nome": participante["nome"],
+            "id_inscricao": id_inscricao,
+        }
+
+    # 4. Insere a presença em evt_presenca
+    supabase.table("evt_presenca").insert(
+        {
+            "id_inscricao": id_inscricao,
+            "metodo": "manual",
+        }
+    ).execute()
+
+    return {
+        "status": "confirmado",
+        "mensagem": f"Presença confirmada com sucesso para {participante['nome']}!",
+        "nome": participante["nome"],
+        "id_inscricao": id_inscricao,
+    }
+
+# ---------- Rotas de Usuários / Perfil (evt_usuario) ----------
+class UsuarioSave(BaseModel):
+    nome: str
+    email: str
+    perfil: Optional[str] = "Administrador"
+    auth_user_id: Optional[str] = None
+
+
+@app.get("/api/usuarios")
+def listar_usuarios():
+    """Lista os usuários cadastrados na tabela evt_usuario."""
+    res = supabase.table("evt_usuario").select("*").order("nome").execute()
+    return res.data or []
+
+
+@app.post("/api/usuarios", status_code=201)
+def salvar_usuario(dados: UsuarioSave):
+    """Cria ou atualiza um usuário em evt_usuario usando o e-mail como referência."""
+    email_limpo = dados.email.strip().lower()
+    nome_limpo = dados.nome.strip()
+
+    if not nome_limpo or not email_limpo:
+        raise HTTPException(status_code=400, detail="Nome e e-mail são obrigatórios.")
+
+    # Verifica se já existe usuário com esse e-mail
+    existente = (
+        supabase.table("evt_usuario")
+        .select("id_usuario")
+        .eq("email", email_limpo)
+        .limit(1)
+        .execute()
+    )
+
+    payload = {
+        "nome": nome_limpo,
+        "email": email_limpo,
+        "perfil": (dados.perfil or "Administrador").strip(),
+    }
+    if dados.auth_user_id:
+        payload["auth_user_id"] = dados.auth_user_id
+
+    if existente.data:
+        id_usuario = existente.data[0]["id_usuario"]
+        res = (
+            supabase.table("evt_usuario")
+            .update(payload)
+            .eq("id_usuario", id_usuario)
+            .execute()
+        )
+        return res.data[0]
+
+    payload["id_usuario"] = str(uuid.uuid4())
+    res = supabase.table("evt_usuario").insert(payload).execute()
+    if not res.data:
+        raise HTTPException(status_code=400, detail="Não foi possível salvar o usuário.")
+    return res.data[0]
 
 # ---------- Rota de Upload de Banner (Cloudflare R2 + Pillow) ----------
 @app.post("/api/upload-banner")
